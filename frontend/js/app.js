@@ -823,3 +823,10 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('wakeTime').value = wake;
   document.getElementById('bedtime').value = '23:00';
 });
+
+// ─── PWA SERVICE WORKER ───────────────────────────────────────
+if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}

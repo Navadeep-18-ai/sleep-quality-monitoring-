@@ -1,0 +1,9 @@
+{
+  "appId": "com.sleepai.pro",
+  "appName": "SleepAI Pro",
+  "webDir": "frontend",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  }
+}
