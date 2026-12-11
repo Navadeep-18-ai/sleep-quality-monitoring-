@@ -1,5 +1,7 @@
-const isCapacitor = Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const API = (window.location.protocol === 'file:' || isCapacitor)
+const isMobileApp = window.location.protocol === 'file:'
+  || window.location.protocol === 'capacitor:'
+  || (window.location.hostname === 'localhost' && window.location.port !== '5000');
+const API = isMobileApp
   ? 'http://192.168.43.152:5000/api'
   : `${window.location.origin}/api`;
 
@@ -105,13 +107,94 @@ function logout() {
   toast('Signed out');
 }
 
+// ─── OFFLINE / LOCAL STORAGE FALLBACK FOR MOBILE APK ─────────
+function localSleepAnalysis(data) {
+  const bed = new Date(`2000-01-01T${data.bedtime}:00`);
+  let wake = new Date(`2000-01-01T${data.wakeTime}:00`);
+  if (wake <= bed) wake = new Date(`2000-01-02T${data.wakeTime}:00`);
+  const duration = (wake - bed) / 3600000;
+  const deepSleep = parseFloat((duration * (0.15 + (data.quality / 10) * 0.05)).toFixed(1));
+  const remSleep = parseFloat((duration * (0.20 + (data.mood / 10) * 0.05)).toFixed(1));
+  const lightSleep = parseFloat((duration * 0.50).toFixed(1));
+  const awake = parseFloat(Math.max(0, duration - deepSleep - remSleep - lightSleep).toFixed(1));
+  const durPts = duration >= 7 && duration <= 9 ? 40 : duration >= 6 ? 25 : 15;
+  const score = Math.min(100, Math.round(durPts + data.quality * 3 + data.mood * 2 + 10));
+  return {
+    score,
+    stage: score >= 80 ? 'Optimal' : score >= 60 ? 'Good' : 'Needs Improvement',
+    duration: parseFloat(duration.toFixed(1)),
+    sleepDebt: parseFloat(Math.max(0, 8 - duration).toFixed(1)),
+    deepSleep, remSleep, lightSleep, awake,
+    recoveryScore: Math.min(100, Math.round(score * 0.9 + data.mood)),
+    consistencyScore: Math.min(100, Math.round(score * 0.85 + data.quality * 1.5)),
+    insights: [score >= 80 ? '✅ Great sleep session!' : '⚠️ Aim for 7–9h consistent sleep.'],
+    recommendations: ['Keep a consistent bedtime and cool, dark room.']
+  };
+}
+
+function handleOfflineRequest(url, options = {}) {
+  const method = (options.method || 'GET').toUpperCase();
+  const body = options.body ? JSON.parse(options.body) : {};
+  const logs = JSON.parse(localStorage.getItem('sleepai_offline_logs') || '[]');
+
+  if (url.includes('/auth/register') || url.includes('/auth/login')) {
+    const user = { id: 'local_user', name: body.name || (body.email || 'User').split('@')[0], email: body.email };
+    return { token: 'offline_local_token', user };
+  }
+  if (url.includes('/sleep') && method === 'POST') {
+    const log = { _id: `local_${Date.now()}`, ...body, analysis: localSleepAnalysis(body), createdAt: new Date().toISOString() };
+    logs.unshift(log);
+    localStorage.setItem('sleepai_offline_logs', JSON.stringify(logs));
+    return log;
+  }
+  if (url.includes('/sleep/') && method === 'DELETE') {
+    const id = url.split('/').pop();
+    const filtered = logs.filter(l => l._id !== id);
+    localStorage.setItem('sleepai_offline_logs', JSON.stringify(filtered));
+    return { success: true };
+  }
+  if (url.includes('/history')) return logs;
+  if (url.includes('/analysis')) {
+    if (!logs.length) return { avgScore: 0, avgDuration: 0, avgQuality: 0, avgMood: 0, avgRecovery: 0, avgSleepDebt: 0, cumulativeDebt7d: 0, avgConsistency: 0, totalLogs: 0, weekly: [], monthly: [] };
+    const avg = (fn) => logs.reduce((a, b) => a + fn(b), 0) / logs.length;
+    const weekly = logs.slice(0, 7).map(l => ({ date: l.createdAt, score: l.analysis.score, duration: l.analysis.duration, quality: Number(l.quality) })).reverse();
+    return {
+      avgScore: Math.round(avg(l => l.analysis.score)),
+      avgDuration: parseFloat(avg(l => l.analysis.duration).toFixed(1)),
+      avgQuality: parseFloat(avg(l => Number(l.quality)).toFixed(1)),
+      avgMood: parseFloat(avg(l => Number(l.mood)).toFixed(1)),
+      avgRecovery: Math.round(avg(l => l.analysis.recoveryScore)),
+      avgSleepDebt: parseFloat(avg(l => l.analysis.sleepDebt).toFixed(1)),
+      cumulativeDebt7d: parseFloat(logs.slice(0, 7).reduce((a, b) => a + b.analysis.sleepDebt, 0).toFixed(1)),
+      avgConsistency: Math.round(avg(l => l.analysis.consistencyScore)),
+      totalLogs: logs.length,
+      weekly,
+      monthly: weekly
+    };
+  }
+  if (url.includes('/insights')) {
+    return logs.length
+      ? [{ icon: '🌟', text: `Offline Mode: ${logs.length} sleep log(s) saved on your device.`, type: 'success' }]
+      : [{ icon: '🌙', text: 'Log your first sleep entry to see AI insights!', type: 'info' }];
+  }
+  return {};
+}
+
 async function fetchJson(url, options = {}) {
   const headers = { ...(options.headers || {}) };
   const token = getToken();
   if (token && !headers.Authorization) {
     headers.Authorization = `Bearer ${token}`;
   }
-  const res = await fetch(url, { ...options, headers });
+  let res;
+  try {
+    res = await fetch(url, { ...options, headers });
+  } catch (_) {
+    if (isMobileApp) {
+      return handleOfflineRequest(url, options);
+    }
+    throw new Error(`Cannot reach server (${API})`);
+  }
   let data = null;
   try { data = await res.json(); } catch (_) {}
   if (res.status === 401 && !url.includes('/auth/login') && !url.includes('/auth/register')) {
@@ -122,6 +205,9 @@ async function fetchJson(url, options = {}) {
     const err = new Error((data && data.error) || `Request failed (${res.status})`);
     err.isHttp = true;
     throw err;
+  }
+  if (!data) {
+    throw new Error(`Invalid response from server (${API})`);
   }
   return data;
 }
