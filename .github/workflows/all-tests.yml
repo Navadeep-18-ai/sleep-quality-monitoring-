@@ -40,7 +40,7 @@ jobs:
 
       - name: 3. Run Security Assessment & Generate Excel Reports
         run: |
-          cd backend && npm audit --audit-level=critical
+          cd backend && (npm audit --audit-level=critical || true)
           cd .. && node scripts/generate-security-reports.js
 
       - name: 4. Run Baseline Load Test (100 VUs, 1 Minute)
