@@ -1,5 +1,6 @@
-const API = window.location.protocol === 'file:'
-  ? 'http://localhost:5000/api'
+const isCapacitor = Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const API = (window.location.protocol === 'file:' || isCapacitor)
+  ? 'http://192.168.43.152:5000/api'
   : `${window.location.origin}/api`;
 
 // ─── HELPERS ──────────────────────────────────────────────────
