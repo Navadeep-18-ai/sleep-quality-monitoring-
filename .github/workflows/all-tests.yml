@@ -1,0 +1,57 @@
+name: All 4 Tests - API, Selenium E2E, Security, Load
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  run-all-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install backend & test dependencies
+        run: |
+          cd backend && npm install
+          cd ../selenium-tests && npm install
+
+      - name: 1. Run Backend Unit & API Tests
+        working-directory: backend
+        run: npm test
+
+      - name: Start Backend Server in Background
+        run: |
+          nohup node backend/server.js > server.log 2>&1 &
+          sleep 3
+
+      - name: 2. Run Selenium E2E Tests (300+ Cases Excel Report)
+        working-directory: selenium-tests
+        run: npm test
+
+      - name: 3. Run Security Assessment & Generate Excel Reports
+        run: |
+          cd backend && npm audit --audit-level=critical
+          cd .. && node scripts/generate-security-reports.js
+
+      - name: 4. Run Baseline Load Test (100 VUs, 1 Minute)
+        run: node load-tests/load-test.js
+
+      - name: Upload All Excel Test Reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: all-test-excel-reports
+          path: |
+            selenium-tests/reports/*.xlsx
+            load-tests/reports/*.xlsx
+            Vulnerability Test Results/*.xlsx
+            Vulnerability Test Results/*.md

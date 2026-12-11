@@ -1,0 +1,15 @@
+{
+  "name": "SleepAI Pro — Sleep & Health Intelligence",
+  "short_name": "SleepAI Pro",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#03040e",
+  "theme_color": "#03040e",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

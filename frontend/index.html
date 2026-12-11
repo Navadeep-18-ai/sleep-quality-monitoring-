@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SleepAI Pro — Sleep & Health Intelligence App</title>
+<link rel="icon" type="image/svg+xml" href="assets/icon.svg"/>
+<link rel="manifest" href="manifest.webmanifest"/>
+<meta name="theme-color" content="#03040e"/>
+<link rel="stylesheet" href="css/style.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+
+<div class="app-shell">
+
+  <!-- LEFT APP SIDEBAR -->
+  <aside class="app-sidebar" id="appSidebar">
+    <div class="sidebar-brand">
+      <img src="assets/icon.svg" alt="SleepAI Pro" class="brand-icon"/>
+      <div>
+        <div class="logo">Sleep<span>AI</span> Pro</div>
+        <div class="brand-sub">Health &amp; Sleep Suite</div>
+      </div>
+    </div>
+
+    <div class="sidebar-group-label">Account</div>
+    <div class="sidebar-account" id="sidebarAccount" style="padding:0.5rem 0.75rem;font-size:0.85rem;color:var(--text-muted,#9ca3af);">
+      <div id="userDisplay" style="margin-bottom:0.4rem;font-weight:600;color:#e5e7eb;">Guest</div>
+      <button type="button" class="nav-btn" id="logoutBtn" onclick="logout()" style="width:100%;justify-content:flex-start;display:none;">🚪 Logout</button>
+    </div>
+
+    <div class="sidebar-group-label">Dashboard Modules</div>
+    <nav class="sidebar-nav" id="navLinks">
+      <button class="nav-btn active" data-section="sec-overview" onclick="scrollToSection('sec-overview', this)">
+        <span>🏠</span><span>Overview &amp; Vitals</span>
+      </button>
+      <button class="nav-btn" data-section="sec-logger" onclick="scrollToSection('sec-logger', this)">
+        <span>📝</span><span>Log Sleep</span>
+      </button>
+      <button class="nav-btn" data-section="sec-charts" onclick="scrollToSection('sec-charts', this)">
+        <span>📈</span><span>Analytics &amp; Trends</span>
+      </button>
+      <button class="nav-btn" data-section="sec-health-hub" onclick="scrollToSection('sec-health-hub', this)">
+        <span>🫀</span><span>Health &amp; Sleep Hub</span>
+      </button>
+      <button class="nav-btn" data-section="sec-cycles" onclick="scrollToSection('sec-cycles', this)">
+        <span>⏱️</span><span>Cycle Planner</span>
+      </button>
+      <button class="nav-btn" data-section="sec-history" onclick="scrollToSection('sec-history', this)">
+        <span>📊</span><span>Sleep History</span>
+      </button>
+      <button class="nav-btn" data-section="sec-coach" onclick="scrollToSection('sec-coach', this)">
+        <span>🤖</span><span>AI Sleep Coach</span>
+      </button>
+      <button class="nav-btn" data-section="sec-bedtime" onclick="scrollToSection('sec-bedtime', this)">
+        <span>🌙</span><span>Wind-Down Mode</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="status-pill" id="backendStatus">
+        <span class="status-dot online"></span>
+        <span>Engine Ready</span>
+      </div>
+      <div class="sidebar-mini-stat clickable-stat" onclick="scrollToSection('sec-history')" title="View sleep history">
+        <span>Total Sessions</span>
+        <strong id="sb-logs">0</strong>
+      </div>
+      <button class="quick-log-btn" onclick="scrollToSection('sec-logger')">⚡ Log Tonight's Sleep</button>
+    </div>
+  </aside>
+
+  <!-- MOBILE OVERLAY -->
+  <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeMenu()"></div>
+
+  <!-- MAIN APP WORKSPACE -->
+  <div class="app-main">
+
+    <!-- TOP APP TOOLBAR -->
+    <header class="app-topbar">
+      <div class="topbar-left">
+        <button class="hamburger" onclick="toggleMenu()" aria-label="Toggle navigation">
+          <span></span><span></span><span></span>
+        </button>
+        <div>
+          <h1 class="topbar-title">Sleep &amp; Health Command Center</h1>
+          <p class="topbar-sub" id="liveClock">Loading circadian status...</p>
+        </div>
+      </div>
+      <div class="topbar-badges">
+        <button type="button" class="app-chip cyan" id="circadianBadge" onclick="scrollToSection('sec-cycles')">🌙 Circadian Sync</button>
+        <button type="button" class="app-chip purple" onclick="scrollToSection('sec-logger')">🎯 Goal: 7–9h</button>
+        <button type="button" class="app-chip green" onclick="scrollToSection('sec-health-hub')">🌡️ 65–68°F Room</button>
+      </div>
+    </header>
+
+    <!-- UNIFIED DASHBOARD CONTENT -->
+    <main class="dashboard-viewport" id="dashboardViewport">
+
+      <!-- 1. OVERVIEW & SCORE HERO -->
+      <section id="sec-overview" class="dash-section">
+        <div class="score-section glass-card">
+          <div class="score-circle-wrap">
+            <svg class="score-svg" viewBox="0 0 140 140">
+              <defs>
+                <linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#a855f7"/>
+                  <stop offset="100%" stop-color="#00e5ff"/>
+                </linearGradient>
+              </defs>
+              <circle class="score-track" cx="70" cy="70" r="65"/>
+              <circle class="score-fill" cx="70" cy="70" r="65"/>
+            </svg>
+            <div class="score-text">
+              <div class="score-num" id="d-score">--</div>
+              <div class="score-label">Sleep Score</div>
+            </div>
+          </div>
+          <div class="score-details">
+            <h2>Your Sleep &amp; Recovery Intelligence</h2>
+            <p>Unified AI analysis across sleep duration, restorative stages, morning mood, circadian alignment, and cumulative sleep debt.</p>
+            <div class="score-tags">
+              <span class="score-tag cyan">⏱ <span id="d-dur">--</span> Avg Duration</span>
+              <span class="score-tag purple">⭐ <span id="d-qual">--</span>/10 Quality</span>
+              <span class="score-tag green">💪 <span id="d-recovery">--</span>% Recovery</span>
+              <span class="score-tag cyan">📋 <span id="d-total">0</span> Total Logs</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- METRICS ROW -->
+        <div class="metrics-grid">
+          <div class="metric-card cyan">
+            <div class="metric-icon">🌙</div>
+            <div class="metric-val cyan" id="m-score">--</div>
+            <div class="metric-lbl">Avg Score</div>
+          </div>
+          <div class="metric-card purple">
+            <div class="metric-icon">⏱</div>
+            <div class="metric-val purple" id="m-dur">--h</div>
+            <div class="metric-lbl">Avg Duration</div>
+          </div>
+          <div class="metric-card green">
+            <div class="metric-icon">💪</div>
+            <div class="metric-val green" id="m-rec">--%</div>
+            <div class="metric-lbl">Avg Recovery</div>
+          </div>
+          <div class="metric-card blue">
+            <div class="metric-icon">😊</div>
+            <div class="metric-val blue" id="m-mood">--</div>
+            <div class="metric-lbl">Avg Mood</div>
+          </div>
+          <div class="metric-card amber">
+            <div class="metric-icon">💤</div>
+            <div class="metric-val amber" id="m-debt">--h</div>
+            <div class="metric-lbl">7-Day Sleep Debt</div>
+          </div>
+          <div class="metric-card pink">
+            <div class="metric-icon">🎯</div>
+            <div class="metric-val pink" id="m-consistency">--%</div>
+            <div class="metric-lbl">Consistency</div>
+          </div>
+        </div>
+
+        <!-- AVERAGE SLEEP ARCHITECTURE -->
+        <div class="glass-card stage-bar-wrap">
+          <div class="card-head-row">
+            <div>
+              <h3>🧬 Average Sleep Architecture</h3>
+              <p>Estimated distribution across restorative sleep stages vs. healthy adult targets</p>
+            </div>
+            <div class="target-mini">Target: Deep 15–20% · REM 20–25% · Light 45–55% · Awake &lt;5%</div>
+          </div>
+          <div class="stage-timeline">
+            <div class="stage-seg deep" id="seg-deep" style="width:20%"><span id="st-deep"></span></div>
+            <div class="stage-seg rem" id="seg-rem" style="width:22%"><span id="st-rem"></span></div>
+            <div class="stage-seg light" id="seg-light" style="width:50%"><span id="st-light"></span></div>
+            <div class="stage-seg awake" id="seg-awake" style="width:8%"><span id="st-awake"></span></div>
+          </div>
+          <div class="stage-legend">
+            <div class="stage-item"><div class="stage-dot deep"></div>Deep Sleep (Physical Repair &amp; Immunity)</div>
+            <div class="stage-item"><div class="stage-dot rem"></div>REM Sleep (Memory, Mood &amp; Brain Plasticity)</div>
+            <div class="stage-item"><div class="stage-dot light"></div>Light Sleep (Transition &amp; Motor Consolidation)</div>
+            <div class="stage-item"><div class="stage-dot awake"></div>Awake / Fragmentation</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. LOG SLEEP & RESULT PANEL -->
+      <section id="sec-logger" class="dash-section">
+        <div class="glass-card form-section">
+          <div class="section-head">
+            <h2>🌙 Log Sleep Session</h2>
+            <p>Record bedtime, wake time, subjective quality, mood, and lifestyle factors for instant AI scoring</p>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="bedtime">Bedtime</label>
+              <input type="time" id="bedtime" value="23:00"/>
+            </div>
+            <div class="field">
+              <label for="wakeTime">Wake Time</label>
+              <input type="time" id="wakeTime"/>
+            </div>
+            <div class="field">
+              <label for="quality">Sleep Quality (1–10)</label>
+              <div class="slider-wrap">
+                <input type="range" id="quality" min="1" max="10" value="7"/>
+                <span class="slider-val" id="qval">7</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="mood">Morning Mood &amp; Energy (1–10)</label>
+              <div class="slider-wrap">
+                <input type="range" id="mood" min="1" max="10" value="7"/>
+                <span class="slider-val" id="mval">7</span>
+              </div>
+            </div>
+            <div class="field field-full">
+              <label>Quick Health &amp; Lifestyle Factors (click to toggle)</label>
+              <div class="factor-chips">
+                <button type="button" class="factor-chip" onclick="toggleFactor(this, 'Had afternoon caffeine')">☕ Caffeine</button>
+                <button type="button" class="factor-chip" onclick="toggleFactor(this, 'Felt stress/anxious')">😰 Stress</button>
+                <button type="button" class="factor-chip" onclick="toggleFactor(this, 'Did workout/exercise')">🏃 Exercise</button>
+                <button type="button" class="factor-chip" onclick="toggleFactor(this, 'Had alcohol in evening')">🍷 Alcohol</button>
+                <button type="button" class="factor-chip" onclick="toggleFactor(this, 'Late phone/screen exposure')">📱 Late Screen</button>
+                <button type="button" class="factor-chip" onclick="toggleFactor(this, 'Took a daytime nap')">😴 Daytime Nap</button>
+              </div>
+            </div>
+            <div class="field field-full">
+              <label for="notes">Health &amp; Sleep Notes</label>
+              <textarea id="notes" placeholder="e.g. Had coffee at 3pm, stressed about work, did a workout at 6pm..."></textarea>
+            </div>
+          </div>
+          <button class="submit-btn" id="logBtn" onclick="logSleep()">⚡ Analyze My Sleep &amp; Health Impact</button>
+        </div>
+
+        <!-- RESULT PANEL -->
+        <div class="glass-card result-panel" id="resultPanel">
+          <div class="result-header">
+            <div class="result-score-ring">
+              <svg class="result-svg" viewBox="0 0 92 92">
+                <defs>
+                  <linearGradient id="scoreGrad2" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#a855f7"/>
+                    <stop offset="100%" stop-color="#00e5ff"/>
+                  </linearGradient>
+                </defs>
+                <circle class="r-track" cx="46" cy="46" r="42"/>
+                <circle class="r-fill" cx="46" cy="46" r="42"/>
+              </svg>
+              <div class="result-score-text">
+                <div class="r-num" id="r-num">0</div>
+                <div class="r-lbl">Score</div>
+              </div>
+            </div>
+            <div class="result-info">
+              <h3 id="r-stage">--</h3>
+              <p id="r-details">--</p>
+            </div>
+          </div>
+
+          <p class="mini-label">Tonight's Sleep Architecture</p>
+          <div class="stage-timeline" style="margin-bottom:1rem">
+            <div class="stage-seg deep" id="rs-deep" style="width:20%"></div>
+            <div class="stage-seg rem" id="rs-rem" style="width:22%"></div>
+            <div class="stage-seg light" id="rs-light" style="width:50%"></div>
+            <div class="stage-seg awake" id="rs-awake" style="width:8%"></div>
+          </div>
+
+          <ul class="insights-list" id="r-insights"></ul>
+          <p class="mini-label">AI Recommendations</p>
+          <div class="recs-wrap" id="r-recs"></div>
+        </div>
+      </section>
+
+      <!-- 3. ANALYTICS & CHARTS -->
+      <section id="sec-charts" class="dash-section">
+        <div class="section-head">
+          <h2>📈 Sleep &amp; Recovery Analytics</h2>
+          <p>Weekly sleep scores, duration vs. 8h target, recovery trajectory, and mood correlation</p>
+        </div>
+        <div class="charts-row">
+          <div class="glass-card chart-card">
+            <h3>📈 Weekly Sleep Score Trend</h3>
+            <div class="chart-wrap"><canvas id="weeklyChart"></canvas></div>
+          </div>
+          <div class="glass-card chart-card">
+            <h3>🕐 Sleep Duration (hours)</h3>
+            <div class="chart-wrap"><canvas id="durationChart"></canvas></div>
+          </div>
+          <div class="glass-card chart-card">
+            <h3>💪 Score &amp; Recovery Trend</h3>
+            <div class="chart-wrap"><canvas id="histScoreChart"></canvas></div>
+          </div>
+          <div class="glass-card chart-card">
+            <h3>😴 Quality vs Mood Correlation</h3>
+            <div class="chart-wrap"><canvas id="histMoodChart"></canvas></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. AI INSIGHTS & COMPLETE HEALTH/SLEEP KNOWLEDGE HUB -->
+      <section id="sec-health-hub" class="dash-section">
+        <div class="section-head">
+          <h2>🧠 Personalized AI Insights</h2>
+          <p>Live intelligence generated from your logged sleep duration, timing, quality, and recovery</p>
+        </div>
+        <div class="insights-grid" id="insightCards">
+          <div class="insight-card"><div class="i-icon">💡</div><div class="i-text">Log your first sleep to get personalized AI insights.</div></div>
+        </div>
+
+        <div class="section-head" style="margin-top:2rem">
+          <h2>🧬 Sleep Architecture &amp; Health Guide</h2>
+          <p>How each sleep stage repairs your body, brain, hormones, and immune system</p>
+        </div>
+        <div class="health-grid-4">
+          <div class="glass-card health-card accent-purple">
+            <div class="hc-top"><span class="hc-badge purple">15–20% of Night</span><span class="hc-icon">🟣</span></div>
+            <h4>Deep Sleep (Slow-Wave N3)</h4>
+            <p>Peak physical restoration. Releases human growth hormone (HGH), repairs muscle tissue, strengthens immunity, and flushes metabolic waste (beta-amyloid) via the brain's glymphatic system.</p>
+            <div class="hc-tip">Boost it: Cool room (65–68°F), daytime exercise, zero alcohol.</div>
+          </div>
+          <div class="glass-card health-card accent-blue">
+            <div class="hc-top"><span class="hc-badge blue">20–25% of Night</span><span class="hc-icon">🔵</span></div>
+            <h4>REM Sleep (Rapid Eye Movement)</h4>
+            <p>Critical for cognitive performance, emotional regulation, memory consolidation, and creativity. Most REM cycles occur in the final 2 hours of a full 7–9h sleep window.</p>
+            <div class="hc-tip">Protect it: Don't cut sleep short; avoid late alcohol or sedatives.</div>
+          </div>
+          <div class="glass-card health-card accent-cyan">
+            <div class="hc-top"><span class="hc-badge cyan">45–55% of Night</span><span class="hc-icon">🩵</span></div>
+            <h4>Light Sleep (N1 &amp; N2)</h4>
+            <p>Transitions your nervous system into deeper stages. Sleep spindles in N2 lock in motor skills, lower heart rate and core body temperature, and shield you from minor noises.</p>
+            <div class="hc-tip">Support it: Quiet bedroom (&lt;35 dB) or steady pink/white noise.</div>
+          </div>
+          <div class="glass-card health-card accent-amber">
+            <div class="hc-top"><span class="hc-badge amber">&lt;5% Target</span><span class="hc-icon">⚡</span></div>
+            <h4>Sleep Latency &amp; Micro-Arousals</h4>
+            <p>Healthy sleep onset takes 10–20 minutes. Falling asleep instantly (&lt;5 min) often signals severe sleep debt, while &gt;30 min points to high cortisol, late caffeine, or blue light.</p>
+            <div class="hc-tip">Fix it: 20-min screen-free wind-down &amp; 2 PM caffeine cutoff.</div>
+          </div>
+        </div>
+
+        <div class="section-head" style="margin-top:2rem">
+          <h2>🫀 How Sleep Governs Whole-Body Health</h2>
+          <p>Evidence-based physiological systems directly regulated by sleep quality and consistency</p>
+        </div>
+        <div class="insights-grid">
+          <div class="insight-card good">
+            <div class="i-icon">❤️</div>
+            <div class="i-text"><strong>Cardiovascular Health:</strong> Healthy sleep triggers nocturnal "blood pressure dipping" (10–20% drop), lowering resting heart rate and reducing long-term hypertension and stroke risk.</div>
+          </div>
+          <div class="insight-card success">
+            <div class="i-icon">🛡️</div>
+            <div class="i-text"><strong>Immune System &amp; Inflammation:</strong> During deep sleep, T-cells and protective cytokines peak. Sleeping &lt;6h makes you up to 4× more susceptible to viral infections and raises systemic inflammation.</div>
+          </div>
+          <div class="insight-card good">
+            <div class="i-icon">⚖️</div>
+            <div class="i-text"><strong>Metabolism &amp; Weight Balance:</strong> Sleep loss drops leptin (satiety hormone) and spikes ghrelin (hunger hormone) and insulin resistance, increasing cravings for high-sugar foods.</div>
+          </div>
+          <div class="insight-card warning">
+            <div class="i-icon">🧠</div>
+            <div class="i-text"><strong>Brain Health &amp; Focus:</strong> Even one night of 5h sleep impairs reaction time, working memory, and prefrontal impulse control similarly to mild alcohol intoxication.</div>
+          </div>
+          <div class="insight-card success">
+            <div class="i-icon">⚗️</div>
+            <div class="i-text"><strong>Hormonal Rhythm:</strong> Melatonin rises ~2h before your biological bedtime in darkness, while morning sunlight triggers a healthy cortisol awakening response and anchors your clock.</div>
+          </div>
+          <div class="insight-card good">
+            <div class="i-icon">🩹</div>
+            <div class="i-text"><strong>Sleep Debt &amp; Recovery:</strong> Sleeping &lt;7h accumulates cognitive and metabolic sleep debt. Consistent 7–9h nights recover better than binge-sleeping on weekends (social jetlag).</div>
+          </div>
+        </div>
+
+        <div class="section-head" style="margin-top:2rem">
+          <h2>🔬 Optimal Sleep Environment, Nutrition &amp; Red Flags</h2>
+          <p>Actionable daily health parameters for restorative sleep</p>
+        </div>
+        <div class="insights-grid">
+          <div class="insight-card"><div class="i-icon">🌡️</div><div class="i-text"><strong>Room Temperature (65–68°F / 18–20°C):</strong> Your core body temperature must drop ~2°F to initiate and sustain deep slow-wave sleep.</div></div>
+          <div class="insight-card"><div class="i-icon">☀️</div><div class="i-text"><strong>Morning Light (10–15 min):</strong> Bright outdoor light within 60 minutes of waking sets a 14–16h countdown timer for nighttime melatonin release.</div></div>
+          <div class="insight-card"><div class="i-icon">☕</div><div class="i-text"><strong>Caffeine &amp; Meal Timing:</strong> Caffeine's 5–6h half-life blocks adenosine sleep pressure; finish caffeine 8–10h before bed and heavy meals 3h before bed.</div></div>
+          <div class="insight-card"><div class="i-icon">💊</div><div class="i-text"><strong>Targeted Nutrients:</strong> Magnesium glycinate (200–400mg), L-theanine, and tart cherry/chamomile support GABA relaxation—consult a clinician if taking medications.</div></div>
+          <div class="insight-card"><div class="i-icon">🏃</div><div class="i-text"><strong>Exercise Timing:</strong> 30 min of daytime aerobic or strength training increases deep sleep by ~20%. Finish intense workouts at least 2–3h before bed.</div></div>
+          <div class="insight-card warning"><div class="i-icon">🩺</div><div class="i-text"><strong>When to Seek Care:</strong> Loud chronic snoring, gasping at night, morning headaches, or severe daytime sleepiness despite 8h in bed may indicate sleep apnea—discuss with a doctor.</div></div>
+        </div>
+      </section>
+
+      <!-- 5. 90-MINUTE SLEEP CYCLE & BEDTIME PLANNER -->
+      <section id="sec-cycles" class="dash-section">
+        <div class="glass-card cycle-panel">
+          <div class="section-head">
+            <h2>⏱️ 90-Minute Sleep Cycle &amp; Wake Planner</h2>
+            <p>Human sleep runs in ~90-minute cycles. Waking between cycles—rather than mid-deep sleep—prevents morning grogginess (sleep inertia). Includes 15 minutes average fall-asleep time.</p>
+          </div>
+          <div class="cycle-controls">
+            <div class="cycle-mode-tabs">
+              <button type="button" class="filter-btn active" id="modeWakeBtn" onclick="setCycleMode('wake')">I need to wake up at</button>
+              <button type="button" class="filter-btn" id="modeSleepBtn" onclick="setCycleMode('sleep')">If I go to bed at</button>
+            </div>
+            <input type="time" id="cycleTime" value="07:00" oninput="calculateCycles()" onchange="calculateCycles()" class="cycle-time-input"/>
+          </div>
+          <div class="cycle-results" id="cycleResults"></div>
+        </div>
+      </section>
+
+      <!-- 6. SLEEP HISTORY & RECORDS -->
+      <section id="sec-history" class="dash-section">
+        <div class="section-head">
+          <h2>📊 Sleep History &amp; Session Log</h2>
+          <p>Review past nights, filter by timeframe, or remove entries</p>
+        </div>
+        <div class="history-filters">
+          <button class="filter-btn active" data-filter="all" onclick="filterLogs('all', this)">All Time</button>
+          <button class="filter-btn" data-filter="week" onclick="filterLogs('week', this)">This Week</button>
+          <button class="filter-btn" data-filter="month" onclick="filterLogs('month', this)">This Month</button>
+          <span class="history-count" id="historyCount"></span>
+        </div>
+        <div id="logsList"><div class="spinner"></div></div>
+      </section>
+
+      <!-- 7. AI COACH & DAILY HABITS -->
+      <section id="sec-coach" class="dash-section">
+        <div class="section-head">
+          <h2>🤖 AI Sleep Coach &amp; Daily Health Habits</h2>
+          <p>Ask targeted questions about sleep science, habits, recovery, and lifestyle factors</p>
+        </div>
+        <div class="coach-wrap">
+          <div class="chat-box">
+            <h3>🤖 SleepAI Coach</h3>
+            <div class="coach-quick-prompts">
+              <button type="button" class="quick-prompt" onclick="askCoachPrompt('How does caffeine affect sleep?')">☕ Caffeine</button>
+              <button type="button" class="quick-prompt" onclick="askCoachPrompt('How do I improve my deep sleep?')">🟣 Deep Sleep</button>
+              <button type="button" class="quick-prompt" onclick="askCoachPrompt('I keep waking up at night')">🌙 Night Waking</button>
+              <button type="button" class="quick-prompt" onclick="askCoachPrompt('How does stress affect sleep?')">🧠 Stress</button>
+              <button type="button" class="quick-prompt" onclick="askCoachPrompt('How does alcohol affect REM sleep?')">🍷 Alcohol</button>
+            </div>
+            <div class="chat-messages" id="chatMessages">
+              <div class="chat-msg ai">Hey! I'm your AI Sleep &amp; Health Coach. Ask me anything about sleep — stress, caffeine, exercise, deep sleep, REM, snoring, naps, or bedtime routines. 🌙</div>
+            </div>
+            <div class="chat-input-row">
+              <input class="chat-input" id="coachInput" type="text" placeholder="Ask me anything about sleep &amp; health..."/>
+              <button class="chat-send" onclick="sendCoachMsg()">➤</button>
+            </div>
+          </div>
+
+          <div class="tips-panel">
+            <h3>💜 Core Daily Sleep &amp; Health Protocol</h3>
+            <div class="tip-item"><div class="tip-num">1</div><div class="tip-content"><strong>Fixed Wake Time (±30 min)</strong><span>Wake at the same time daily—even weekends. Anchors your circadian rhythm and prevents Monday jetlag.</span></div></div>
+            <div class="tip-item"><div class="tip-num">2</div><div class="tip-content"><strong>Morning Sunlight (10–15 min)</strong><span>Get outside shortly after waking to set your circadian melatonin timer for the evening.</span></div></div>
+            <div class="tip-item"><div class="tip-num">3</div><div class="tip-content"><strong>Caffeine Cutoff at 2 PM</strong><span>Caffeine's 5h+ half-life reduces deep sleep depth even if you can still fall asleep.</span></div></div>
+            <div class="tip-item"><div class="tip-num">4</div><div class="tip-content"><strong>20–30 Min Digital Sunset</strong><span>Dim overhead lights and avoid bright screens 1–2 hours before bed to protect melatonin.</span></div></div>
+            <div class="tip-item"><div class="tip-num">5</div><div class="tip-content"><strong>Cool, Dark &amp; Quiet Bedroom</strong><span>65–68°F (18–20°C), blackout curtains, and minimal noise maximize slow-wave recovery.</span></div></div>
+            <div class="tip-item"><div class="tip-num">6</div><div class="tip-content"><strong>Brain Dump / Worry Journal</strong><span>Write tomorrow's top 3 tasks before bed to lower cognitive arousal and sleep latency.</span></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. BEDTIME WIND-DOWN & BREATHING TOOL -->
+      <section id="sec-bedtime" class="dash-section">
+        <div class="glass-card bedtime-page">
+          <div class="moon-wrap">
+            <div class="moon">🌕</div>
+            <div class="stars-around">
+              <div class="star-dot"></div><div class="star-dot"></div>
+              <div class="star-dot"></div><div class="star-dot"></div>
+              <div class="star-dot"></div>
+            </div>
+          </div>
+
+          <div class="bedtime-title">Evening Wind-Down &amp; Parasympathetic Reset</div>
+          <p class="bedtime-subtitle">Follow the paced breathing ring to lower heart rate and prepare for deep, restorative sleep</p>
+
+          <div class="breathing-wrap">
+            <div class="breathe-ring" id="breatheRing">
+              <div class="breathe-text" id="breatheLabel">Breathe In...</div>
+            </div>
+          </div>
+
+          <div class="breathe-controls">
+            <button type="button" class="filter-btn active" id="breathToggleBtn" onclick="toggleBreathing()">⏸ Pause Breathing</button>
+            <button type="button" class="filter-btn" id="breathModeBtn" onclick="toggleBreathingMode()">Mode: 4-4 Calm</button>
+          </div>
+
+          <div class="bedtime-tips">
+            <div class="bt-tip">
+              <div class="bt-icon">📵</div>
+              <h4>Screen Curfew</h4>
+              <p>Put devices away or enable warm night mode. Blue light delays melatonin by 1–3 hours.</p>
+            </div>
+            <div class="bt-tip">
+              <div class="bt-icon">🌡️</div>
+              <h4>Cool Your Room</h4>
+              <p>Set thermostat to 65–68°F (18–20°C) for optimal core temperature drop.</p>
+            </div>
+            <div class="bt-tip">
+              <div class="bt-icon">🧘</div>
+              <h4>4-7-8 Breathing</h4>
+              <p>Inhale 4s → Hold 7s → Exhale 8s. Activates the vagus nerve and parasympathetic rest mode.</p>
+            </div>
+            <div class="bt-tip">
+              <div class="bt-icon">✍️</div>
+              <h4>Tomorrow's 3 Priorities</h4>
+              <p>Write down 3 items for tomorrow to quiet racing thoughts before bed.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- AUTH OVERLAY -->
+<div class="auth-overlay" id="authOverlay" style="display:none;">
+  <div class="auth-card glass-card">
+    <div class="auth-header">
+      <div class="logo">Sleep<span>AI</span> Pro</div>
+      <p id="authSubtitle">Sign in to track your sleep quality &amp; recovery</p>
+    </div>
+    <div class="auth-tabs">
+      <button type="button" class="auth-tab active" id="tabLogin" onclick="setAuthMode('login')">Login</button>
+      <button type="button" class="auth-tab" id="tabRegister" onclick="setAuthMode('register')">Register</button>
+    </div>
+    <form id="authForm" onsubmit="handleAuthSubmit(event)">
+      <div class="auth-field" id="nameFieldWrap" style="display:none;">
+        <label for="authName">Full Name</label>
+        <input type="text" id="authName" placeholder="e.g. Navadeep" minlength="2" maxlength="80"/>
+      </div>
+      <div class="auth-field">
+        <label for="authEmail">Email</label>
+        <input type="email" id="authEmail" placeholder="you@example.com" required/>
+      </div>
+      <div class="auth-field">
+        <label for="authPassword">Password</label>
+        <input type="password" id="authPassword" placeholder="Minimum 6 characters" minlength="6" required/>
+      </div>
+      <div class="auth-error" id="authError" style="display:none;"></div>
+      <button type="submit" class="btn-primary auth-submit" id="authSubmitBtn">Sign In</button>
+    </form>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">✅ Done!</div>
+
+<script src="js/app.js"></script>
+</body>
+</html>
